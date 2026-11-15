@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-session-bus"
+version = "0.1.0"
+description = "MCP bus over native Codex, Claude Code and OpenCode sessions"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.26,<2", "pywin32>=306; sys_platform == 'win32'"]
+
+[project.scripts]
+agent-session-bus = "agent_bus:main"
+
+[tool.setuptools]
+py-modules = ["agent_bus", "sessions", "runtime"]
