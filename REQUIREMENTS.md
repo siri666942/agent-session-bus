@@ -1,90 +1,92 @@
-# Session as a Subagent
+# 将会话作为子 Agent（Session as a Subagent）
 
-**Multi-agent collaboration through MCP, using existing sessions as subagents.**
+**通过 MCP 实现多 Agent 协作，让已有会话充当子 Agent。**
 
-## Product idea
+## 产品构想
 
-Build one local MCP interface that lets common coding agents discover, inspect, create, and message native sessions belonging to Codex, Claude Code, OpenCode, and potentially other agents such as Pi and DSH.
+构建一个统一的本地 MCP 接口，使常见的 Coding Agent 能够发现、查看、创建并向 Codex、Claude Code、OpenCode 的原生会话发送消息，未来也可扩展至 Pi、DSH 等其他 Agent。
 
-The unit of collaboration is an existing session, not only a newly created subagent with an empty context. Each session keeps its own history and working context. Agents communicate by calling the shared MCP tools, and those calls become part of the participating sessions' native conversation histories. The user should not need to maintain a separate inbox, message board, or agent chat room.
+协作的基本单位是已有会话，而不只是新建的、上下文为空的子 Agent。每个会话保留自己的历史记录和工作上下文。Agent 通过调用共享的 MCP 工具相互通信，这些调用也会成为参与协作的各个会话的原生对话历史的一部分。用户不需要额外维护独立的收件箱、留言板或 Agent 聊天室。
 
-## Why this is useful
+## 为什么需要这个项目
 
-A local agent tool can fail even while the work and other agents remain available. For example, Codex reported an error because its `run command` tool was broken. A separate MCP path to native agent sessions can reconnect the work: another working session can inspect the affected session, continue it, or ask another agent for help through the common interface.
+即使工作本身仍可继续、其他 Agent 也仍然可用，某个本地 Agent 的工具仍有可能发生故障。例如，Codex 曾因为其 `run command` 工具失效而报错。通过 MCP 建立一条独立的原生会话访问路径，就能让工作重新接续起来：另一个仍可正常工作的会话可以查看受影响会话的历史、接续该会话，或者通过统一接口向其他 Agent 寻求帮助。
 
-This also makes agent collaboration practical when the user already has many sessions open. Instead of manually sending the same request to each one, the user can ask a coordinator session to discover and message a group of existing sessions. Each session can then report what it did, retain the context it already had, and leave the exchange in its own history.
+当用户已经打开大量会话时，这种机制也能让 Agent 协作更切实可行。用户无需手动向每个会话重复发送同一个请求，而可以让一个协调者会话发现并向一组已有会话发送消息。各个会话可以汇报自己的工作成果，保留原有上下文，并将这次交流记录在自己的历史中。
 
-## Core problem
+## 核心问题
 
-Today, an agent can often start its own subagent, but that usually means creating a fresh context. The user needs a way for agents to communicate with sessions that already contain relevant project context. There is also no convenient, consistent way to inspect or address sessions across several different agent products.
+目前，Agent 通常可以启动自己的子 Agent，但这往往意味着创建一个全新的上下文。用户需要一种机制，让 Agent 能够直接与已经积累了相关项目上下文的会话通信。此外，不同 Agent 产品之间也缺乏统一、便捷的会话查看和寻址方式。
 
-A single session may be visible through an app or CLI while it runs, but starting another writer against that same session can conflict with the active writer. Reading a session and writing to it while busy are different operations and need separate behavior.
+一个会话在运行期间可能同时通过应用程序或 CLI 可见，但如果另一个写入方尝试向同一个会话写入，就可能与当前活跃的写入方发生冲突。读取会话与在会话忙碌时向其写入是两类不同的操作，需要分别定义其行为。
 
-## User scenarios
+## 用户场景
 
-### Recover when an agent tool breaks
+### Agent 工具故障后的恢复
 
-A coding agent cannot use one of its local tools, such as a broken command-running tool. The user can route a request through the MCP bus to another native session or agent that can still work, inspect the original session's history, and help continue the task without moving the conversation into a separate inbox.
+某个 Coding Agent 无法使用本地工具，例如命令执行工具失效。用户可以通过 MCP 总线将请求转交给另一个仍可工作的原生会话或 Agent，使其查看原会话历史并协助接续任务，而无须将对话迁移到独立的收件箱。
 
-### Ask a supervisor to check for drift
+### 让监督 Agent 检查任务是否偏离目标
 
-One agent is doing a longer task. A second agent reads the first session's recent native transcript and assesses whether it is still following the goal. The supervisor can then report its findings or send a correction to the working session.
+一个 Agent 正在执行耗时较长的任务。另一个 Agent 读取该会话最近的原生对话记录，判断它是否仍在遵循原定目标。监督 Agent 随后可以汇报检查结果，也可以向执行任务的会话发送纠正指令。
 
-The read-and-assess part is supported by session-tail inspection. Sending a correction while the target is actively writing is a separate capability: it needs either queued delivery after the current turn or a supported live-intervention mechanism.
+其中，读取与评估已经可以通过会话尾部读取实现。而在目标会话正在写入时发送纠正指令属于另一项能力：它需要等当前轮次结束后的排队投递机制，或者原生支持的实时干预机制。
 
-### Collect reports from many existing sessions
+### 从多个已有会话收集工作报告
 
-The user has opened around ten coding sessions and wants each to write a short report describing what it accomplished. Rather than manually finding and messaging every session, a coordinator can list sessions, select the intended IDs, and fan out a request to each one. Replies remain in the corresponding native session histories and can be collected by the coordinator.
+用户已经打开约十个编程会话，希望每个会话撰写一份简短的工作成果报告。用户无须逐一查找会话并手动发送消息，而可以让协调者列出会话、选定目标 ID，并向这些会话批量分发请求。回复保留在各自的原生会话历史中，由协调者统一收集。
 
-The coordinator must use exact session IDs and should report partial failures clearly. Similar-looking titles are not enough to identify a target safely.
+协调者必须使用精确的会话 ID，并清楚报告部分调用失败的情况。仅凭相似的会话标题不足以安全地确定通信目标。
 
-### Delegate across agent products
+### 跨 Agent 产品委派任务
 
-A Codex session may have little reason to call another Codex session when Codex's own subagent feature is sufficient for that task. Cross-agent calls can add value when Codex needs Claude Code, OpenCode, Pi, DSH, or another agent's tools, model behavior, or existing context. Calling an existing Codex session can still be useful when that session holds context or is already doing related work.
+如果 Codex 自带的子 Agent 功能已经足以完成某项任务，那么 Codex 会话可能没有太大必要调用另一个 Codex 会话。但当 Codex 需要利用 Claude Code、OpenCode、Pi、DSH 或其他 Agent 的工具、模型行为或已有上下文时，跨 Agent 调用就能带来额外价值。如果另一个 Codex 会话已经掌握相关上下文，或正在进行关联工作，调用该已有会话依然有价值。
 
-The shared interface should make agent-to-agent delegation possible without requiring every agent product to implement a bespoke integration with every other product.
+统一接口应当使 Agent 之间能够相互委派任务，而无须让每种 Agent 产品分别与其他所有产品开发专用集成。
 
-### Inspect the same work in the native app or CLI
+### 在原生应用或 CLI 中查看同一项工作
 
-The user wants sessions created or resumed through the bus to remain ordinary native sessions that can be inspected in the corresponding app or CLI. The user specifically wants to confirm whether turns sent with `codex exec` appear in Codex App and CLI like normal conversation turns. This should be verified against the native clients; it is an expectation to validate, not an assumed guarantee.
+用户希望通过总线创建或恢复的会话仍然是普通的原生会话，能够在对应的应用程序或 CLI 中查看。尤其需要确认，通过 `codex exec` 发送的对话轮次，是否会像普通对话轮次一样显示在 Codex App 和 CLI 中。
 
-## Goals
+这一点应在原生客户端中实际验证；它是待验证的预期，而不是已经成立的保证。
 
-- Provide a unified MCP interface for common operations across supported coding agents.
-- Discover native sessions and let users target them by exact session ID.
-- Read recent native conversation text without making an extra model call.
-- Start new native sessions and resume existing ones through their supported CLI or native interface.
-- Preserve each session's existing context and native conversation history.
-- Allow a coordinator agent to message multiple selected existing sessions and gather their responses.
-- Support read-only supervision separately from writing to a session.
-- Make cross-agent collaboration straightforward while keeping each agent's native identity and session storage.
-- Keep setup local and avoid requiring a separately maintained inbox or collaboration database for ordinary communication.
+## 项目目标
 
-## Design principles
+- 为受支持的 Coding Agent 提供常用操作的统一 MCP 接口。
+- 发现原生会话，并允许用户通过精确的会话 ID 指定目标。
+- 无须额外调用模型即可读取最近的原生对话文本。
+- 通过各 Agent 支持的 CLI 或原生接口启动新会话、恢复已有会话。
+- 保留每个会话原有的上下文和原生对话历史。
+- 允许协调者 Agent 向多个选定的已有会话发送消息并收集回复。
+- 将只读监督能力与会话写入能力分开。
+- 简化跨 Agent 协作，同时保留各 Agent 的原生身份和会话存储。
+- 保持本地化部署，避免日常通信需要额外维护独立的收件箱或协作数据库。
 
-- **Sessions are the collaboration units.** Existing context is valuable; delegation should not always start from an empty session.
-- **Native history is the record.** Messages and replies should appear in the histories of the sessions that participated, subject to each CLI's behavior.
-- **One MCP surface, agent-specific adapters.** The tools should have consistent semantics while each integration uses that agent's native session format and supported commands.
-- **Reading is not writing.** A supervisor should be able to inspect a running session without acquiring its writer or disturbing the active task.
-- **Busy sessions need explicit delivery semantics.** Do not attempt a second concurrent resume as a substitute for messaging a running session.
-- **Fan-out is a first-class workflow.** A coordinator should be able to message a chosen set of existing sessions and track which responses succeeded.
-- **Use native capabilities where possible.** For example, use supported CLI operations such as `codex exec` instead of building a parallel agent runtime without need.
+## 设计原则
 
-## Current scope and follow-up work
+- **以会话为协作单位。** 已有上下文本身具有价值；任务委派不应总是从空白会话开始。
+- **以原生对话历史为记录。** 消息及其回复应出现在参与通信的各个会话的历史中，具体表现取决于各 CLI 的行为。
+- **统一 MCP 接口，分别实现 Agent 适配器。** 工具对外提供一致的语义，各适配器则使用相应 Agent 的原生会话格式和受支持的命令。
+- **读写分离。** 监督 Agent 应能查看正在运行的会话，而无须取得该会话的写入权，也不应干扰正在执行的任务。
+- **明确忙碌会话的消息投递语义。** 不应通过并发发起第二次会话恢复来代替向运行中的会话发送消息。
+- **将多目标分发（Fan-out）作为一等工作流。** 协调者应能向一组选定的已有会话发送消息，并追踪各会话是否成功响应。
+- **优先利用原生能力。** 例如，使用 `codex exec` 等受支持的 CLI 操作，而不是在没有必要时另建一套并行的 Agent 运行时。
 
-The current bus provides session listing, native transcript-tail reading, new-session spawning, and exact-ID session resumption for Codex, Claude Code, and OpenCode. It uses MCP stdio and keeps no separate task or transcript database. Calls are unlimited by default; an optional concurrency cap queues calls waiting for a global slot. A per-session lock prevents overlapping writes made through the bus.
+## 当前实现范围与后续工作
 
-The current per-session lock does not queue a message for a busy session, and it cannot insert a message into an already-running turn. Follow-up work should address these separately:
+当前总线已经为 Codex、Claude Code 和 OpenCode 提供会话列表查询、原生会话尾部读取、新会话创建，以及基于精确 ID 的会话恢复功能。它使用 MCP stdio 传输方式，不维护独立的任务或对话记录数据库。默认不限制调用并发数；配置全局并发上限后，超出上限的调用将在队列中等待执行名额。每个会话的独立锁可以防止通过总线发起的写入操作发生重叠。
 
-1. **Queued messages:** accept a message immediately, assign it an ID, deliver it when the active turn finishes, and expose its status and result. Decide whether pending messages must survive a server restart and how to do so without undermining the no-external-inbox goal.
-2. **Live intervention:** investigate whether each supported CLI can steer or interrupt an active turn. Define consistent behavior and communicate when a specific agent does not support it.
-3. **Fan-out and collection:** provide or validate a workflow for sending the same request to many exact session IDs and collecting successes, failures, and replies.
-4. **Native-client visibility:** verify that sessions and turns created or resumed through the bus are visible and usable in each agent's app and CLI, especially Codex App versus `codex exec`.
-5. **Agent coverage:** assess integration effort and session semantics for Pi, DSH, and additional agents before adding them.
+当前的会话锁并不能为忙碌会话排队投递消息，也不能将消息插入已经运行中的对话轮次。后续应分别解决这些问题：
 
-## Out of scope
+1. **排队投递：** 立即接收消息并分配消息 ID，在当前活跃轮次结束后投递，提供状态查询及结果获取能力。需要决定待投递消息是否必须在服务器重启后保留，以及如何实现这一点而不违背“不另建外部收件箱”的目标。
+2. **实时干预：** 调研各受支持 CLI 是否能够引导或中断正在执行的对话轮次。定义统一的行为，并在某个 Agent 不支持相关能力时明确告知调用方。
+3. **多目标分发与结果收集：** 提供或验证向多个精确会话 ID 发送同一个请求的工作流，并收集成功情况、失败情况及回复。
+4. **原生客户端可见性：** 验证通过总线创建或恢复的会话和对话轮次是否在各 Agent 的应用程序与 CLI 中可见、可用，尤其是 Codex App 与 `codex exec` 之间的表现。
+5. **Agent 覆盖范围：** 在接入 Pi、DSH 及其他 Agent 之前，评估集成成本与原生会话语义。
 
-- Replacing each agent's native session store with a new conversation database.
-- Requiring users to maintain a separate inbox or agent chat room for normal delegation.
-- Treating transcript keyword search as semantic understanding.
-- Assuming that all agent products support the same live-intervention controls.
+## 不在项目范围内的内容
+
+- 用新的对话数据库取代各 Agent 的原生会话存储。
+- 要求用户为日常委派维护独立的收件箱或 Agent 聊天室。
+- 将对话记录的关键词搜索视为语义理解。
+- 假设所有 Agent 产品都支持相同的实时干预操作。

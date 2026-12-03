@@ -1,22 +1,22 @@
-# TODO
+# 待办事项（TODO）
 
-## Supervise and steer active agent sessions
+## 监督与引导运行中的 Agent 会话
 
-The bus can already read a session tail, so a second agent can inspect another agent's work. It cannot currently send to a session while that session has an active writer; starting another resume can fail with Codex's active-writer conflict.
+总线已经能够读取会话尾部，因此另一个 Agent 可以检查该 Agent 的工作进展。但当前，当目标会话存在活跃写入方时，总线无法向其发送消息；再次发起会话恢复可能触发 Codex 的活跃写入方冲突。
 
-### Queue messages for a busy session
+### 为忙碌会话提供消息排队机制
 
-- Let a caller enqueue a message and return immediately with a queue item ID, so a supervising agent does not have to wait for the target agent's current turn to finish.
-- Deliver queued messages to the target session in FIFO order when its active turn ends.
-- Provide a way to inspect queued, running, completed, and failed items and retrieve their results.
-- Decide whether the queue must survive server restarts and how it fits the project's no-external-task-database design.
+- 允许调用方提交消息并立即获得队列项 ID，使监督 Agent 无须等待目标 Agent 完成当前轮次。
+- 在目标会话的活跃轮次结束后，按照先进先出（FIFO）顺序投递排队消息。
+- 提供查询排队中、运行中、已完成及失败的队列项的能力，并支持获取执行结果。
+- 明确队列是否必须在服务器重启后保留，以及如何在不另建外部任务数据库的设计约束下实现这一点。
 
-### Intervene in a running turn
+### 干预正在执行的对话轮次
 
-- Investigate whether Codex, Claude Code, and OpenCode each expose a supported way to steer or interrupt an active session.
-- Define a separate operation for sending an immediate instruction to a running turn, with clear behavior for agents that do not support it.
-- Do not launch a second concurrent resume as an intervention mechanism; the session may have a single active writer.
+- 调研 Codex、Claude Code 和 OpenCode 是否分别提供受支持的实时引导或中断活跃会话的方式。
+- 定义独立的操作，用于向运行中的轮次即时发送指令；对不支持该能力的 Agent，应明确规定其行为。
+- 不要把并发发起第二次会话恢复当作干预机制，因为同一会话可能只允许一个活跃写入方。
 
-### Before implementation
+### 实施前的准备
 
-Use `newsession` to delegate investigation and implementation to another conversation. Have it first report the supported live-control mechanisms and limitations for each CLI, then propose shared tool semantics for queued delivery and immediate intervention.
+使用 `newsession` 将调研和实现工作委派到另一个会话。要求它先汇报各 CLI 支持的实时控制机制及其限制，再为排队投递和即时干预提出统一的工具接口语义。

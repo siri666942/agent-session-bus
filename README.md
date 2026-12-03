@@ -1,50 +1,50 @@
-# Agent Session Bus
+# Agent Session Bus（Agent 会话总线）
 
-An MCP server for discovering, reading, creating, and resuming native Codex, Claude Code, and OpenCode sessions. It uses each agent's native session storage or CLI and does not create a separate task or transcript database.
+一个用于发现、读取、创建和恢复 Codex、Claude Code 与 OpenCode 原生会话的 MCP 服务器。它直接使用各 Agent 的原生会话存储或命令行接口（CLI），不另建任务数据库或对话记录数据库。
 
-## Features
+## 功能
 
-- `list_sessions`: find sessions by title, working directory, or ID keyword.
-- `read_session_tail`: inspect recent user and assistant text without a model call.
-- `spawn_session`: start a new native session.
-- `send_to_session`: continue an existing session by its exact ID.
-- Concurrent calls are allowed by default. A cross-process lock prevents concurrent writes to the same session.
-- Optional concurrency queue, recursion depth limit, bounded output, and process cleanup on timeout or cancellation.
+- `list_sessions`：根据标题、工作目录或 ID 关键词查找会话。
+- `read_session_tail`：无需调用模型，即可查看最近的用户与助手消息文本。
+- `spawn_session`：启动一个新的原生会话。
+- `send_to_session`：通过精确的会话 ID 继续已有会话。
+- 默认允许并发调用，并通过跨进程锁防止多个总线调用同时写入同一会话。
+- 支持可选的并发等待队列、递归深度限制、输出长度限制，以及超时或取消时的进程清理。
 
-Search is keyword based, not semantic. Transcript text is untrusted historical data. Calls made by the bus run in each CLI's no-approval mode, so only delegate trusted prompts and session IDs.
+搜索采用关键词匹配，而非语义检索。历史对话文本属于不可信数据。总线以各 CLI 的免审批模式执行调用，因此只应委派可信的提示词和会话 ID。
 
-## Requirements
+## 环境要求
 
-- Python 3.11 or newer.
-- The CLI or native installation for each agent you want to use: `codex`, `claude`, and/or `opencode`.
-- Codex configured with a Magpie provider that has an HTTP `base_url` in `config.toml`. Claude's Magpie endpoint is derived from this setting.
-- The Magpie provider must support `codex/gpt-6-luna` for Codex and Claude, and `magpie/codex/gpt-6-luna` for OpenCode.
+- Python 3.11 或更高版本。
+- 安装所需 Agent 的 CLI 或原生客户端：`codex`、`claude` 和/或 `opencode`。
+- Codex 已配置 Magpie 模型提供商，且在 `config.toml` 中设置了 HTTP `base_url`。Claude 使用的 Magpie 服务端点由该配置推导得出。
+- Magpie 提供商必须为 Codex 和 Claude 支持 `codex/gpt-6-luna`，并为 OpenCode 支持 `magpie/codex/gpt-6-luna`。
 
-On Windows, `pywin32` is installed as a dependency for process-tree cleanup. Codex, Claude Code, and OpenCode must also be launchable by the MCP server process. Set `AGENT_BUS_CODEX_BIN`, `AGENT_BUS_CLAUDE_BIN`, or `AGENT_BUS_OPENCODE_BIN` to an executable path if a CLI is not on `PATH`.
+Windows 环境下会安装 `pywin32` 依赖，用于清理进程树。MCP 服务器进程还必须能够启动 Codex、Claude Code 和 OpenCode。如果某个 CLI 不在 `PATH` 中，可以通过 `AGENT_BUS_CODEX_BIN`、`AGENT_BUS_CLAUDE_BIN` 或 `AGENT_BUS_OPENCODE_BIN` 指定其可执行文件路径。
 
-## Install
+## 安装
 
-From the repository directory:
+在仓库目录下执行：
 
-```sh
+~~~sh
 python -m venv .venv
-```
+~~~
 
-Activate the environment, then install the project:
+激活虚拟环境后，安装本项目：
 
-```sh
+~~~sh
 python -m pip install -e .
-```
+~~~
 
-Check Python and CLI availability:
+检查 Python 环境及 CLI 是否可用：
 
-```sh
+~~~sh
 python agent_bus.py --check
-```
+~~~
 
-The server uses MCP's stdio transport. Configure your MCP client to launch the same Python environment used for installation, with `agent_bus.py` as its argument. For example, replace the paths below with absolute paths on your machine:
+服务器采用 MCP 的 stdio（标准输入输出）传输方式。配置 MCP 客户端时，应使用安装项目时的同一个 Python 环境启动服务器，并将 `agent_bus.py` 作为参数。例如，将以下示例中的路径替换为本机的绝对路径：
 
-```json
+~~~json
 {
   "mcpServers": {
     "agent-bus": {
@@ -53,55 +53,61 @@ The server uses MCP's stdio transport. Configure your MCP client to launch the s
     }
   }
 }
-```
+~~~
 
-On Windows, the command can point to `.venv\\Scripts\\python.exe` in the repository. Use the matching MCP configuration format for your client (for example, Claude Code, Codex, or OpenCode).
+在 Windows 上，`command` 可以指向仓库中的 `.venv\\Scripts\\python.exe`。请根据实际使用的客户端（例如 Claude Code、Codex 或 OpenCode），采用相应的 MCP 配置格式。
 
-## Configuration
+## 配置
 
-All settings are optional:
+以下配置均为可选项：
 
-| Environment variable | Default | Description |
+| 环境变量 | 默认值 | 说明 |
 | --- | ---: | --- |
-| `AGENT_BUS_CODEX_BIN` | `codex` on `PATH` | Codex executable path override |
-| `AGENT_BUS_CLAUDE_BIN` | `claude` on `PATH` | Claude Code executable path override |
-| `AGENT_BUS_OPENCODE_BIN` | `opencode` on `PATH` | OpenCode executable path override |
-| `CODEX_HOME` | `~/.codex` | Codex configuration and session directory |
-| `CLAUDE_CONFIG_DIR` | Claude's default config directory | Claude Code configuration and session directory |
-| `AGENT_BUS_MAX_CONCURRENCY` | `0` (unlimited) | Optional maximum number of agent calls; excess calls wait in a queue |
-| `AGENT_BUS_QUEUE_TIMEOUT` | `900` seconds | Maximum time to wait for a concurrency slot |
-| `AGENT_BUS_MAX_HOP_DEPTH` | `3` | Maximum nested agent-bus call depth |
+| `AGENT_BUS_CODEX_BIN` | `PATH` 中的 `codex` | 指定 Codex 可执行文件路径 |
+| `AGENT_BUS_CLAUDE_BIN` | `PATH` 中的 `claude` | 指定 Claude Code 可执行文件路径 |
+| `AGENT_BUS_OPENCODE_BIN` | `PATH` 中的 `opencode` | 指定 OpenCode 可执行文件路径 |
+| `CODEX_HOME` | `~/.codex` | Codex 的配置与会话目录 |
+| `CLAUDE_CONFIG_DIR` | Claude 默认配置目录 | Claude Code 的配置与会话目录 |
+| `AGENT_BUS_MAX_CONCURRENCY` | `0`（不限制） | 可选的 Agent 最大并发调用数；超出限制的调用进入等待队列 |
+| `AGENT_BUS_QUEUE_TIMEOUT` | `900` 秒 | 等待获得并发执行名额的最长时间 |
+| `AGENT_BUS_MAX_HOP_DEPTH` | `3` | Agent Bus 嵌套调用的最大深度 |
 
-## Tools
+## 工具接口
 
 ### `list_sessions`
 
-Lists sessions from one agent or all agents. Supports `agent`, `keyword`, and `limit` (1–100). Results are ordered newest first.
+列出指定 Agent 或所有 Agent 的会话。支持参数 `agent`、`keyword` 和 `limit`（1–100）。结果按时间从新到旧排列。
 
 ### `read_session_tail`
 
-Reads recent user and assistant text for an exact session ID. Supports `last_n` (1–50) and `max_chars` (100–24,000). Native JSONL scans are bounded; OpenCode sessions are read through `opencode export`.
+根据精确的会话 ID，读取最近的用户与助手消息文本。支持参数 `last_n`（1–50）和 `max_chars`（100–24,000）。对原生 JSONL 文件的扫描范围有限制；OpenCode 会话通过 `opencode export` 读取。
 
 ### `spawn_session`
 
-Starts a new session with `agent`, an existing absolute `cwd`, a non-empty `prompt`, and optional `timeout` (1–600 seconds).
+启动新会话，传入 `agent`、已存在的绝对工作目录 `cwd`、非空提示词 `prompt`，以及可选的超时时间 `timeout`（1–600 秒）。
 
 ### `send_to_session`
 
-Resumes the exact native session ID with a prompt. Pause any interactive writer first. For example, Codex App and Codex CLI cannot write to the same active thread concurrently; the bus lock only coordinates calls made through the bus.
+根据精确的原生会话 ID 恢复已有会话，并发送提示词。调用前应先暂停正在交互式写入该会话的客户端。例如，Codex App 和 Codex CLI 不能同时向同一个活跃对话线程写入；总线的会话锁只能协调经由总线发起的调用。
 
-## Verification
+## 验证
 
-Run the unit tests:
+运行单元测试：
 
-```sh
+~~~sh
 python -m unittest -v
-```
+~~~
 
-Check MCP initialization and native read paths:
+检查 MCP 初始化流程及原生会话读取路径：
 
-```sh
+~~~sh
 python verify_bus.py
-```
+~~~
 
-`verify_bus.py --live codex claude opencode` additionally makes real model calls and creates native sessions for the selected agents.
+`verify_bus.py --live codex claude opencode` 还会对指定 Agent 发起真实模型调用，并创建原生会话。
+
+## 项目文档
+
+- [需求说明：将会话作为子 Agent](./REQUIREMENTS.md)
+- [待办事项](./TODO.md)
+- [设计文档索引](./docs/README.md)
