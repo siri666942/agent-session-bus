@@ -1,6 +1,10 @@
-# Agent Session Bus（Agent 会话总线）
+# Multi-Agent Runtime（多 Agent 运行时）
 
-一个用于发现、读取、创建和恢复 Codex、Claude Code 与 OpenCode 原生会话的 MCP 服务器。它直接使用各 Agent 的原生会话存储或命令行接口（CLI），不另建任务数据库或对话记录数据库。
+以分布式上下文工程（Distributed Context Engineering）为核心的多 Agent 运行时。
+
+项目以独立的原生 Agent 会话为协作单元，探索上下文隔离、Fork / Merge、跨会话通信及动态任务组织。Session Bus 是其中的底层通信组件。
+
+当前实现为 MCP 会话桥接服务，用于发现、读取、创建和恢复 Codex、Claude Code 与 OpenCode 的原生会话，直接使用原生会话存储或 CLI，不另建完整对话数据库。Fork / Merge 与完整运行时仍处于设计阶段。
 
 ## 功能
 

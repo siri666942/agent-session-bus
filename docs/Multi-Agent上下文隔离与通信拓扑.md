@@ -100,13 +100,13 @@ flowchart TD
 
 Session 持久化不代表模型必然记得全部细节；长会话压缩、信息失真与重复推理成本仍需要实际验证。
 
-## 7. 与 Agent Session Bus 的关系
+## 7. 与 Multi-Agent Runtime 的关系
 
 现有项目已经提供原生 Session 的发现、读取、创建和继续对话能力：`list_sessions`、`read_session_tail`、`spawn_session`、`send_to_session`。
 
 其中 `spawn_session` 和 `send_to_session` 是动态委派与按需追问的直接基础。已有的[通信运行时重构设计](./架构重构设计.md)提出进一步使用原生消息通道、消息队列和事件流，避免将历史文本复制当作通信协议。
 
-本想法位于通信运行时之上的组织与上下文管理层，不要求 Bus 内置架构师、助理等业务角色，也不要求新建一套完整的对话数据库。原生 Session 仍是对话历史的事实来源。
+本想法位于 Multi-Agent Runtime 的组织与上下文管理层，Session Bus 提供底层通信能力，不要求 Bus 内置架构师、助理等业务角色，也不要求新建一套完整的对话数据库。原生 Session 仍是对话历史的事实来源。
 
 后续值得研究：
 

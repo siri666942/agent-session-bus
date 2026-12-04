@@ -1,6 +1,8 @@
-# 将会话作为子 Agent（Session as a Subagent）
+# Multi-Agent Runtime：需求说明
 
-**通过 MCP 实现多 Agent 协作，让已有会话充当子 Agent。**
+**以分布式上下文工程为核心，让独立的原生会话形成可寻址、可通信、按需共享上下文的多 Agent 系统。**
+
+当前阶段以 Session Bus 的原生会话通信能力为基础，后续探索 Fork、Merge 和动态协作。
 
 ## 产品构想
 
